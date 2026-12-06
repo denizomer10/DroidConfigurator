@@ -1,6 +1,6 @@
 # DroidConfigurator
 
-[English README](README.md) · Lisans: MIT veya Apache-2.0
+[English README](README.md) · Lisans: [Apache-2.0](LICENSE)
 
 Samsung, Google Pixel ve Xiaomi cihazlar için tek bir yerden çalışan flash,
 kurtarma ve yükleme aracı. Tamamı Rust ile yazıldı, arayüz Slint ile.
@@ -82,3 +82,9 @@ cargo test --workspace
 Samsung akışı, gerçek protokolü konuşan bellek içi bir cihaza karşı uçtan uca
 test edilir. Kapsanan durumlar: LZ4, 30 MiB sekans bölünmesi, hizalanmamış son
 parça, PIT'te olmayan dosya, MD5 bozulması, cihaz reddi, yeniden bölümleme.
+
+## Lisans
+
+DroidConfigurator [Apache Lisansı 2.0](LICENSE) ile lisanslanmıştır. Aksini açıkça belirtmediğiniz sürece, projeye gönderdiğiniz katkılar da Apache-2.0 ile lisanslanır.
+
+Masaüstü uygulaması [Slint](https://slint.dev) kütüphanesini Slint Royalty-free lisansı ile kullanır.

@@ -6,7 +6,7 @@
 
 Written in Rust with a [Slint](https://slint.dev) UI · Linux · macOS · Windows
 
-[![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#license)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Rust 2024](https://img.shields.io/badge/rust-2024%20edition-orange.svg)](https://www.rust-lang.org)
 [![Made with Slint](https://img.shields.io/badge/UI-Made%20with%20Slint-2379F4.svg)](https://slint.dev)
 ![Status: early development](https://img.shields.io/badge/status-early%20development-yellow.svg)
@@ -197,10 +197,8 @@ Samsung, Galaxy and Odin are trademarks of Samsung Electronics. Google and Pixel
 
 ## License
 
-DroidConfigurator is licensed under either of
-- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
-- MIT license ([LICENSE-MIT](LICENSE-MIT))
+DroidConfigurator is licensed under the [Apache License, Version 2.0](LICENSE).
 
-at your option.
+Unless you explicitly state otherwise, any contribution you submit for inclusion in this project is licensed under Apache-2.0 as well, without any additional terms or conditions.
 
 The desktop app uses [Slint](https://slint.dev) under the Slint Royalty-free Desktop, Mobile and Web Applications License.
