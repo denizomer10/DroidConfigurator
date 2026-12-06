@@ -1,0 +1,22 @@
+dcflash – DroidConfigurator command line
+
+  dcflash detect
+  dcflash setup                                          (USB permissions, asks for password)
+  dcflash verify  <package.zip | folder | file.tar.md5>
+  dcflash flash   [options] <package>                    (automatic slots)
+  dcflash flash   [options] --bl F --ap F --cp F --csc F  (manual slots)
+  dcflash plan    --pit FILE <package>                   (dry run: image → partition)
+  dcflash pit     [--simulate] [-o out.pit]
+
+options:
+  --simulate         run against the built-in virtual phone
+  --no-reboot        stay in download mode after flashing
+  --reboot-download  reboot back into download mode
+  --repartition      write the PIT from CSC (or --pit FILE) first
+  --erase            NAND erase (wipes user data)
+  --deep-clean       zero MISC and DQMDBG first (PIT entries without a file name are skipped)
+  --wipe NAME        zero-fill one partition (boot chain / EFS are refused)
+  --keep-data        use HOME_CSC instead of CSC (keeps user data)
+                     default: CSC, a clean install (the setup that restored the A50)
+  --full-csc         CSC over HOME_CSC (already the default)
+  --no-md5           skip MD5 verification (not recommended)

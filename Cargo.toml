@@ -1,0 +1,40 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/dc-core",
+    "crates/dc-usb",
+    "crates/dc-samsung",
+    "crates/dc-setup",
+    "crates/dc-cli",
+    "app",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/denizomer10/DroidConfigurator"
+
+[workspace.dependencies]
+dc-core = { path = "crates/dc-core" }
+dc-usb = { path = "crates/dc-usb" }
+dc-samsung = { path = "crates/dc-samsung" }
+dc-setup = { path = "crates/dc-setup" }
+
+anyhow = "1"
+thiserror = "2"
+log = "0.4"
+env_logger = "0.11"
+nusb = "0.2.9"
+tar = "0.4"
+md-5 = "0.11"
+lz4_flex = "0.14"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+slint = "1.19"
+rfd = "0.18"
+tempfile = "3"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

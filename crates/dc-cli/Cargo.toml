@@ -1,0 +1,18 @@
+[package]
+name = "dc-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "dcflash"
+path = "src/main.rs"
+
+[dependencies]
+dc-core.workspace = true
+dc-usb.workspace = true
+dc-samsung.workspace = true
+dc-setup.workspace = true
+anyhow.workspace = true
+env_logger.workspace = true

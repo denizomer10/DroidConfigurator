@@ -1,0 +1,368 @@
+import { Button, CheckBox, LineEdit, ProgressIndicator, ListView, Switch, TabWidget, ScrollView, Palette } from "std-widgets.slint";
+
+export struct SlotRow {
+    label: string,
+    path: string,
+    enabled: bool,
+}
+
+export struct LogLine {
+    text: string,
+    // 0 info, 1 warn, 2 error, 3 success
+    level: int,
+}
+
+export struct DeviceRow {
+    title: string,
+    subtitle: string,
+    tab: int,
+}
+
+global Theme {
+    out property <color> bg: #12141a;
+    out property <color> surface: #1b1e27;
+    out property <color> surface-2: #232734;
+    out property <color> border: #2e3344;
+    out property <color> text: #e6e8ef;
+    out property <color> muted: #8b91a5;
+    out property <color> accent: #3d7bfd;
+    out property <color> ok: #2fbf71;
+    out property <color> warn: #e3a72f;
+    out property <color> err: #e5484d;
+}
+
+component Card inherits Rectangle {
+    in property <string> title;
+    background: Theme.surface;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: Theme.border;
+    VerticalLayout {
+        padding: 14px;
+        spacing: 10px;
+        if title != "": Text {
+            text: title;
+            color: Theme.muted;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        @children
+    }
+}
+
+component Badge inherits Rectangle {
+    in property <string> text;
+    in property <color> tone: Theme.accent;
+    background: tone.with-alpha(0.18);
+    border-radius: 6px;
+    height: 22px;
+    width: label.preferred-width + 16px;
+    label := Text {
+        text: root.text;
+        color: tone;
+        font-size: 11px;
+        font-weight: 700;
+        vertical-alignment: center;
+        horizontal-alignment: center;
+    }
+}
+
+component SlotLine inherits HorizontalLayout {
+    in property <SlotRow> slot;
+    callback toggled(bool);
+    callback pick();
+    callback clear();
+    spacing: 8px;
+    alignment: stretch;
+    CheckBox {
+        width: 110px;
+        text: slot.label;
+        checked: slot.enabled;
+        toggled => { root.toggled(self.checked); }
+    }
+    LineEdit {
+        horizontal-stretch: 1;
+        read-only: true;
+        text: slot.path;
+        placeholder-text: "Dosya seçilmedi";
+    }
+    Button { text: "Seç…"; clicked => { root.pick(); } }
+    Button { text: "✕"; enabled: slot.path != ""; clicked => { root.clear(); } }
+}
+
+component PlaceholderTab inherits VerticalLayout {
+    in property <string> heading;
+    in property <string> body;
+    in property <[DeviceRow]> devices;
+    in property <int> tab;
+    padding: 18px;
+    spacing: 14px;
+    Card {
+        title: heading;
+        Text { text: body; color: Theme.text; wrap: word-wrap; }
+    }
+    Card {
+        title: "Algılanan cihazlar";
+        for d in devices: HorizontalLayout {
+            spacing: 8px;
+            if d.tab == tab: Text { text: "● " + d.title + "  —  " + d.subtitle; color: Theme.text; }
+        }
+        Text { text: "Cihazı fastboot moduna alın (Ses Kısma + Güç)."; color: Theme.muted; font-size: 12px; }
+    }
+    Rectangle { vertical-stretch: 1; }
+}
+
+export component AppWindow inherits Window {
+    title: "DroidConfigurator";
+    preferred-width: 1080px;
+    preferred-height: 760px;
+    min-width: 900px;
+    min-height: 640px;
+    background: Theme.bg;
+    default-font-size: 13px;
+
+    // ---- device state
+    in property <[DeviceRow]> devices;
+    in-out property <int> active-tab: 0;
+    in property <string> device-title: "Cihaz bekleniyor…";
+    in property <string> device-mode: "";
+    in property <bool> device-ready: false;
+    in property <bool> needs-permission: false;
+    in property <bool> permission-busy: false;
+
+    // ---- samsung
+    in-out property <bool> advanced: false;
+    in property <string> package-path;
+    in property <string> package-summary: "Firmware .zip dosyası, klasör veya tek .tar.md5 seçin. Dosyalar (BL/AP/CP/CSC) otomatik atanır.";
+    in property <[SlotRow]> slots;
+    in property <string> pit-path;
+    in-out property <bool> opt-auto-reboot: true;
+    in-out property <bool> opt-repartition: false;
+    in-out property <bool> opt-nand-erase: false;
+    in-out property <bool> opt-verify-md5: true;
+    in-out property <bool> opt-reboot-download: false;
+    in-out property <bool> opt-full-csc: true;
+    in-out property <bool> opt-deep-clean: false;
+
+    // ---- job
+    in property <bool> busy: false;
+    in property <float> progress: 0;
+    in property <string> stage: "Hazır";
+    // 0 idle, 1 running, 2 pass, 3 fail
+    in property <int> result: 0;
+    in property <[LogLine]> log;
+
+    callback pick-package();
+    callback pick-slot(int);
+    callback clear-slot(int);
+    callback toggle-slot(int, bool);
+    callback pick-pit();
+    callback clear-pit();
+    callback start-flash();
+    callback verify-only();
+    callback cancel();
+    callback reset();
+    callback full-csc-changed();
+    callback grant-permission();
+
+    VerticalLayout {
+        // ---------------------------------------------------------- header
+        Rectangle {
+            height: 64px;
+            background: Theme.surface;
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 20px;
+                spacing: 14px;
+                alignment: stretch;
+                VerticalLayout {
+                    alignment: center;
+                    Text { text: "DroidConfigurator"; color: Theme.text; font-size: 19px; font-weight: 800; }
+                    Text { text: "Samsung · Pixel · Xiaomi flash & kurtarma aracı"; color: Theme.muted; font-size: 11px; }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                VerticalLayout {
+                    alignment: center;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: end;
+                        Rectangle {
+                            width: 10px; height: 10px; y: (parent.height - self.height) / 2;
+                            border-radius: 5px;
+                            background: device-ready ? Theme.ok : Theme.muted;
+                        }
+                        Text { text: device-title; color: Theme.text; font-weight: 600; vertical-alignment: center; }
+                        if device-mode != "": Badge { text: device-mode; tone: device-ready ? Theme.ok : Theme.warn; }
+                    }
+                }
+            }
+        }
+
+        if needs-permission: Rectangle {
+            height: 46px;
+            background: Theme.warn.with-alpha(0.16);
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 20px;
+                spacing: 12px;
+                Text {
+                    text: "Bu bilgisayarda telefonlara USB erişim izni yok. Bir kez yönetici izni (şifre) gerekiyor.";
+                    color: Theme.text;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                Button {
+                    text: permission-busy ? "Bekleniyor…" : "USB izni ver";
+                    primary: true;
+                    enabled: !permission-busy;
+                    clicked => { grant-permission(); }
+                }
+            }
+        }
+
+        TabWidget {
+            current-index <=> root.active-tab;
+
+            // ===================================================== SAMSUNG
+            Tab {
+                title: "Samsung";
+                HorizontalLayout {
+                    padding: 16px;
+                    spacing: 16px;
+
+                    // ------------------------------- left column: inputs
+                    VerticalLayout {
+                        horizontal-stretch: 3;
+                        spacing: 14px;
+
+                        Card {
+                            title: "FIRMWARE";
+                            HorizontalLayout {
+                                spacing: 10px;
+                                Text { text: "Gelişmiş mod (manuel BL / AP / CP / CSC)"; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+                                Switch { checked <=> root.advanced; enabled: !busy; }
+                            }
+
+                            if !advanced: VerticalLayout {
+                                spacing: 8px;
+                                HorizontalLayout {
+                                    spacing: 8px;
+                                    LineEdit { horizontal-stretch: 1; read-only: true; text: package-path; placeholder-text: "Firmware paketi (.zip / klasör / .tar.md5)"; }
+                                    Button { text: "Paket seç…"; primary: true; enabled: !busy; clicked => { pick-package(); } }
+                                }
+                                Text { text: package-summary; color: Theme.muted; wrap: word-wrap; font-size: 12px; }
+                                CheckBox {
+                                    text: "Temiz kurulum: CSC (işareti kaldırırsan HOME_CSC, veriler korunur)";
+                                    checked <=> root.opt-full-csc;
+                                    enabled: !busy;
+                                    toggled => { full-csc-changed(); }
+                                }
+                            }
+
+                            if advanced: VerticalLayout {
+                                spacing: 8px;
+                                for s[i] in slots: SlotLine {
+                                    slot: s;
+                                    toggled(v) => { toggle-slot(i, v); }
+                                    pick => { pick-slot(i); }
+                                    clear => { clear-slot(i); }
+                                }
+                                HorizontalLayout {
+                                    spacing: 8px;
+                                    Text { width: 110px; text: "PIT"; color: Theme.text; vertical-alignment: center; }
+                                    LineEdit { horizontal-stretch: 1; read-only: true; text: pit-path; placeholder-text: "Opsiyonel – yalnız Re-Partition ile"; }
+                                    Button { text: "Seç…"; clicked => { pick-pit(); } }
+                                    Button { text: "✕"; enabled: pit-path != ""; clicked => { clear-pit(); } }
+                                }
+                            }
+                        }
+
+                        Card {
+                            title: "İLERLEME";
+                            HorizontalLayout {
+                                Text { text: stage; color: Theme.text; font-weight: 600; horizontal-stretch: 1; }
+                                Text { text: Math.round(progress * 100) + "%"; color: Theme.muted; }
+                            }
+                            ProgressIndicator { height: 8px; progress: progress; }
+                            if result == 2: Badge { text: "PASS"; tone: Theme.ok; }
+                            if result == 3: Badge { text: "FAIL"; tone: Theme.err; }
+                        }
+
+                        Card {
+                            title: "GÜNLÜK";
+                            vertical-stretch: 1;
+                            ListView {
+                                min-height: 140px;
+                                for line in log: Text {
+                                    text: line.text;
+                                    wrap: word-wrap;
+                                    font-family: "monospace";
+                                    font-size: 12px;
+                                    color: line.level == 1 ? Theme.warn : line.level == 2 ? Theme.err : line.level == 3 ? Theme.ok : Theme.text;
+                                }
+                            }
+                        }
+                    }
+
+                    // ------------------------------- right column: options/actions
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        min-width: 250px;
+                        spacing: 14px;
+                        Card {
+                            title: "SEÇENEKLER";
+                            CheckBox { text: "Otomatik yeniden başlat"; checked <=> root.opt-auto-reboot; enabled: !busy; }
+                            CheckBox { text: "Flash öncesi MD5 doğrula"; checked <=> root.opt-verify-md5; enabled: !busy; }
+                            CheckBox { text: "Bitince Download moduna dön"; checked <=> root.opt-reboot-download; enabled: !busy; }
+                            CheckBox { text: "Re-Partition (PIT yaz)"; checked <=> root.opt-repartition; enabled: !busy && advanced; }
+                            CheckBox { text: "NAND Erase (veriyi siler)"; checked <=> root.opt-nand-erase; enabled: !busy && advanced; }
+                            CheckBox { text: "Derin temizlik (MISC, KEYDATA… sıfırla)"; checked <=> root.opt-deep-clean; enabled: !busy && advanced; }
+                            Text {
+                                text: "Re-Partition, NAND Erase ve Derin temizlik yalnızca Gelişmiş modda açılabilir. Bootloader zinciri ve EFS (IMEI) asla silinmez.";
+                                color: Theme.muted; font-size: 11px; wrap: word-wrap;
+                            }
+                        }
+                        Card {
+                            title: "İŞLEM";
+                            Button { text: "Başlat"; primary: true; enabled: !busy && device-ready; clicked => { start-flash(); } }
+                            Button { text: "Yalnız doğrula (MD5)"; enabled: !busy; clicked => { verify-only(); } }
+                            Button { text: "İptal"; enabled: busy; clicked => { cancel(); } }
+                            Button { text: "Sıfırla"; enabled: !busy; clicked => { reset(); } }
+                        }
+                        Card {
+                            title: "BAĞLI CİHAZLAR";
+                            if devices.length == 0: Text { text: "Yok"; color: Theme.muted; }
+                            for d in devices: VerticalLayout {
+                                Text { text: d.title; color: Theme.text; font-weight: 600; }
+                                Text { text: d.subtitle; color: Theme.muted; font-size: 11px; }
+                            }
+                        }
+                        Rectangle { vertical-stretch: 1; }
+                    }
+                }
+            }
+
+            // ===================================================== PIXEL
+            Tab {
+                title: "Google Pixel";
+                PlaceholderTab {
+                    heading: "FASTBOOT (FAZ 2)";
+                    body: "Pixel factory image (.zip) kurulumu, A/B slot seçimi ve bootloader/radio flash fastboot modülüyle gelecek. Cihaz algılama şimdiden çalışıyor.";
+                    devices: devices;
+                    tab: 1;
+                }
+            }
+
+            // ===================================================== XIAOMI
+            Tab {
+                title: "Xiaomi";
+                PlaceholderTab {
+                    heading: "FASTBOOT / EDL (FAZ 3)";
+                    body: "MIUI/HyperOS fastboot ROM (flash_all betikleri), A/B slot seçimi ve Qualcomm EDL kurtarma Xiaomi modülüyle gelecek. Cihaz algılama şimdiden çalışıyor.";
+                    devices: devices;
+                    tab: 2;
+                }
+            }
+        }
+    }
+}

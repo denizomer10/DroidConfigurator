@@ -1,0 +1,13 @@
+# DroidConfigurator – let the logged-in user talk to phones without root.
+# Installed automatically by the app (polkit prompt) or: dcflash setup
+SUBSYSTEM=="usb", ATTR{idVendor}=="04e8", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="18d1", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="2717", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="05c6", ATTR{idProduct}=="9008", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="0e8d", MODE="0660", TAG+="uaccess"
+
+# Keep ModemManager away from bootloader serial ports: its AT-command probing
+# wedges Samsung Download mode (no "LOKE" reply until the phone is rebooted).
+ATTRS{idVendor}=="04e8", ATTRS{idProduct}=="6601|685d|68c3", ENV{ID_MM_DEVICE_IGNORE}="1"
+ATTRS{idVendor}=="05c6", ATTRS{idProduct}=="9008", ENV{ID_MM_DEVICE_IGNORE}="1"
+ATTRS{idVendor}=="0e8d", ENV{ID_MM_DEVICE_IGNORE}="1"

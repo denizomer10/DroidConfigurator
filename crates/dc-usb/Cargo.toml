@@ -1,0 +1,18 @@
+[package]
+name = "dc-usb"
+description = "DroidConfigurator USB layer: enumeration, hotplug and bulk transport (pure Rust, nusb)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+dc-core.workspace = true
+nusb.workspace = true
+log.workspace = true
+thiserror.workspace = true
+
+# Windows / macOS: the OS CDC driver owns Samsung Download mode; talk to its
+# COM / tty port like Odin does – no driver swap, no admin rights.
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+serialport = { version = "4", default-features = false }

@@ -1,0 +1,10 @@
+[package]
+name = "dc-setup"
+description = "DroidConfigurator host setup: USB permissions (Linux udev via polkit), elevation helpers (Windows UAC, macOS admin prompt)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+thiserror.workspace = true
